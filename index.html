@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faster Every Second</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: deadpan meme tool, escalating to absurd
+   IDEA: the "X per second" street sim — a counter that blows up while one guy walks
+   PICTURE: grey street with a yellow walker, speech bubbles flooding in, gold counter
+   COLOUR/TYPE: concrete greys, gold #f2b632, navy awnings; JetBrains Mono stats, Inter text
+   LAYOUT: nav, sim + upload panel on top, how-it-works, tips, footer */
+:root{color-scheme:light dark;--bg:light-dark(#e9ebef,#14161b);--ink:light-dark(#16181d,#eef0f4);--mut:light-dark(#5a606c,#a3a9b5);--gold:#f2b632;--navy:#2d3b5c;--panel:light-dark(#fff,#1e2128);--line:light-dark(#d4d7de,#30343d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+.in{max-width:1180px;margin:0 auto;padding-inline:max(4vw,14px)}
+button,.btn{font:700 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible,.drop:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+nav{background:var(--navy);color:#fff}
+nav .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;min-height:60px}
+.logo{font:800 18px "JetBrains Mono",monospace;color:var(--gold);text-decoration:none}
+.logo span{color:#fff}
+nav .links{display:flex;flex-wrap:wrap;gap:18px}
+nav .links a{color:#dfe5f2;text-decoration:none;font-weight:600;font-size:15px}
+nav .links a:hover{color:var(--gold)}
+</style>
+<nav><div class="in">
+  <a class="logo" href="#top">per<span>/</span>second</a>
+  <div class="links"><a href="#make">Make one</a><a href="#how">How it works</a><a href="#tips">Tips</a></div>
+</div></nav>
+
+<style>
+.hero{padding:clamp(22px,4vw,48px) 0}
+.hero h1{font-size:clamp(32px,5vw,50px);font-weight:800;margin-bottom:8px}
+.hero .sub{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.scene{position:relative;height:clamp(380px,58vh,560px);border-radius:16px;overflow:hidden;background:linear-gradient(#cfd5de,#b9c1cd 55%,#e4e7ec 55%);isolation:isolate}
+.scene:fullscreen{border-radius:0;height:100vh}
+.bld{position:absolute;inset:0 0 45% 0;background:repeating-linear-gradient(90deg,#d9dee6 0 120px,#c7ced9 120px 128px);background-size:256px 100%}
+.bld::after{content:"";position:absolute;left:0;right:0;bottom:22%;height:16%;background:repeating-linear-gradient(90deg,#2d3b5c 0 180px,#3a4a70 180px 256px)}
+.walk{position:absolute;inset:55% 0 0 0;background:repeating-linear-gradient(90deg,transparent 0 90px,rgba(0,0,0,.07) 90px 94px)}
+.crowd{position:absolute;inset:0;pointer-events:none}
+.crowd i{position:absolute;bottom:18%;width:34px;height:120px;border-radius:17px 17px 6px 6px;background:#a9b4c6}
+.crowd i::before{content:"";position:absolute;left:3px;top:-30px;width:28px;height:28px;border-radius:50%;background:inherit}
+.guy{position:absolute;left:50%;bottom:10%;width:70px;height:210px;transform:translateX(-50%);transform-origin:50% 100%;transition:transform .8s,opacity .8s;z-index:3}
+.guy b{position:absolute;background:#e3ad22;border-radius:14px;box-shadow:inset -6px -4px 0 rgba(0,0,0,.12)}
+.hd{left:12px;top:0;width:46px;height:46px;border-radius:50%!important}
+.bd{left:8px;top:50px;width:54px;height:80px}
+.la,.lb{top:122px;width:20px;height:88px;transform-origin:50% 0}.la{left:12px}.lb{left:38px}
+.aa,.ab{top:56px;width:14px;height:66px;transform-origin:50% 0}.aa{left:-6px}.ab{left:62px}
+.go .la,.go .ab{animation:sw var(--st,.6s) ease-in-out infinite alternate}
+.go .lb,.go .aa{animation:sw var(--st,.6s) ease-in-out infinite alternate-reverse}
+@keyframes sw{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.hud{position:absolute;left:16px;top:14px;right:16px;z-index:5;font-family:"JetBrains Mono",monospace;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.hud small{display:block;color:#3b4150;text-shadow:none;font-size:13px;font-weight:500;overflow-wrap:anywhere;text-transform:uppercase}
+.hud div{font-size:clamp(30px,6vw,54px);font-weight:800;line-height:1;margin-bottom:10px;white-space:nowrap}
+.hud .t{font-size:clamp(22px,4vw,34px)}
+.bub{position:absolute;z-index:4;background:#fff;color:#111;font-weight:600;padding:6px 12px;border-radius:12px;white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.18);animation:pop 1.4s forwards;pointer-events:none}
+.bub::after{content:"";position:absolute;left:14px;bottom:-7px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+@keyframes pop{0%{transform:scale(.3);opacity:0}12%{transform:scale(1);opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.fog{position:absolute;inset:0;z-index:4;background:#c9ced6;opacity:0;pointer-events:none;transition:opacity 1s}
+.tag{position:absolute;left:52%;top:62%;z-index:6;font:800 14px "JetBrains Mono",monospace;color:var(--gold);opacity:0;transition:opacity 1s}
+.blur .bld,.blur .walk,.blur .crowd{filter:blur(var(--bl,0px))}
+.fs{position:absolute;right:12px;bottom:12px;z-index:7;min-height:40px;padding:0 12px;font-size:14px;background:rgba(255,255,255,.85);color:#16181d;border-color:transparent}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#go{background:var(--gold);color:#1a1405;border-color:#c9921a;font-size:19px;padding:0 30px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:16px}
+.panel h2{font-size:20px}
+.drop{position:relative;border:2px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+.drop.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.drop.ok{border-style:solid;border-color:var(--gold)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop strong{display:block;font-size:17px}
+.drop span{color:var(--mut);font-size:14px}
+.field{display:grid;gap:6px;font-weight:600;font-size:15px}
+.field input[type=text]{font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sl{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+.src{font-size:14px;color:var(--mut);margin:0}
+.src b{color:var(--ink)}
+.small{min-height:40px;padding:0 14px;font-size:14px}
+</style>
+<header class="hero" id="top"><div class="in" id="make">
+  <h1>Make anything faster every second</h1>
+  <p class="sub">Drop in any voice clip and hit start. It plays once, then twice, then a hundred times a second, until it's a wall of noise and the counter is in the millions.</p>
+  <div class="grid">
+    <div>
+      <div class="scene" id="scene">
+        <div class="bld" id="bld"></div><div class="walk" id="walk"></div><div class="crowd" id="crowd"></div>
+        <div class="hud"><small id="lbl">"ooo so you mexican" per second</small><div id="rate">0.0</div><small>total said</small><div class="t" id="tot">0</div></div>
+        <div class="guy" id="guy"><b class="la"></b><b class="lb"></b><b class="aa"></b><b class="ab"></b><b class="bd"></b><b class="hd"></b></div>
+        <div class="fog" id="fog"></div><div class="tag" id="tag">↖ HIM</div>
+        <button class="fs" id="fs">⛶ Fullscreen</button>
+      </div>
+      <div class="bar"><button id="go">▶ Start</button><button id="once">Say it once</button><button id="reset">Reset</button></div>
+    </div>
+    <aside class="panel">
+      <h2>Your clip</h2>
+      <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*">
+        <strong id="dropT">Drop an audio or video file</strong><span id="dropS">or tap to choose · mp3, wav, m4a, mp4, webm</span></label>
+      <p class="src" id="src">No clip yet, so it uses your browser's robot voice to read the phrase below.</p>
+      <label class="field">What does it say?<input type="text" id="phrase" maxlength="60" value="ooo so you mexican"></label>
+      <label class="sl">Ramp speed<input type="range" id="ramp" min="0.4" max="3" step="0.1" value="1"><output id="rampV">1.0×</output></label>
+      <label class="sl">Volume<input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"><output id="volV">80%</output></label>
+      <label class="sl">Max voices<input type="range" id="cap" min="4" max="60" step="1" value="28"><output id="capV">28</output></label>
+      <button class="small" id="clear" hidden>Remove clip</button>
+    </aside>
+  </div>
+</div></header>
+
+<style>
+.band{padding:clamp(30px,5vw,64px) 0}
+.band h2{font-size:clamp(28px,4vw,40px);margin-bottom:22px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:s}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step h3{font-size:19px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.step h3::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1a1405;font:800 16px "JetBrains Mono",monospace;flex:none}
+.step p{margin:0;color:var(--mut)}
+.curve{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.curve h3{font-size:17px;margin-bottom:10px}
+.cv{display:grid;gap:6px}
+.cv div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font:14px "JetBrains Mono",monospace}
+.cv i{display:block;height:14px;border-radius:7px;background:var(--gold)}
+.cv span:last-child{text-align:right;white-space:nowrap}
+</style>
+<section class="band" id="how"><div class="in">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step"><h3>Load a clip</h3><p>Any short voice clip works best, 1 to 3 seconds. Video files are fine too; only the sound is used. Nothing gets uploaded; it stays in your browser.</p></div>
+    <div class="step"><h3>Name it</h3><p>Type what the clip says. It becomes the counter label and fills the speech bubbles.</p></div>
+    <div class="step"><h3>Hit start</h3><p>The rate goes up every second. Copies stack on top of each other and pitch up, the street blurs, and the walker ends up as a dot in the fog.</p></div>
+  </div>
+  <div class="curve"><h3>How fast it gets at the ramp speed you picked</h3><div class="cv" id="cv"></div></div>
+</div></section>
+
+<style>
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+@media(max-width:760px){.tips{grid-template-columns:minmax(0,1fr)}}
+.tips p{margin:0}.tips b{display:block}
+footer{background:var(--navy);color:#cfd6e6;padding:22px 0;font-size:14px}
+</style>
+<section class="band" id="tips" style="padding-top:0"><div class="in">
+  <h2>Tips</h2>
+  <div class="tips">
+    <p><b>Trim the silence</b>A clip with no dead air at the start sounds much tighter once it stacks.</p>
+    <p><b>Screen-record it</b>Use Fullscreen, then your phone or PC screen recorder to make your own video.</p>
+    <p><b>Lagging?</b>Lower Max voices. It caps how many copies play at once without slowing the counter.</p>
+    <p><b>No sound on iPhone?</b>Turn off silent mode, then press Start again.</p>
+  </div>
+</div></section>
+<footer><div class="in">per/second · your clips never leave your device.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const scene=$('scene'),guy=$('guy'),fog=$('fog'),tag=$('tag'),bld=$('bld'),walk=$('walk');
+let ctx=null,master=null,clip=null,running=false,t=0,acc=0,total=0,last=0,bx=0,live=0,windG=null,lastSpeak=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const phrase=()=>$('phrase').value.trim()||'ooo so you mexican';
+
+$('crowd').innerHTML=[6,15,24,72,82,91].map((x,i)=>`<i style="left:${x}%;transform:scale(${.7+(i%3)*.12});opacity:${.5+(i%2)*.3}"></i>`).join('');
+
+const rateAt=(sec,k)=>{const s=Math.floor(sec)*k;return 0.5*Math.exp(0.0046*s*s+0.01*s)};
+const rate=sec=>rateAt(sec,+$('ramp').value);
+function fmt(n){if(n<100)return n.toFixed(1);if(n<1e6)return Math.round(n).toLocaleString('en-US');
+  for(const[v,s]of[[1e15,'Q'],[1e12,'T'],[1e9,'B'],[1e6,'M']])if(n>=v)return (n/v).toFixed(2)+' '+s;}
+
+function drawCurve(){
+  const k=+$('ramp').value,pts=[1,10,20,30,40,50];const mx=Math.log10(rateAt(50,k)*2);
+  $('cv').innerHTML=pts.map(s=>{const r=rateAt(s,k);return `<div><span>${s}s</span><i style="width:${Math.max(2,Math.log10(r*2)/mx*100)}%"></i><span>${fmt(r)}/s</span></div>`}).join('');
+}
+function setLabel(){$('lbl').textContent=`"${phrase()}" per second`}
+
+function audio(){
+  if(ctx)return;
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain();master.gain.value=$('vol').value;master.connect(ctx.destination);
+  const len=ctx.sampleRate*2,nb=ctx.createBuffer(1,len,ctx.sampleRate),d=nb.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const ns=ctx.createBufferSource();ns.buffer=nb;ns.loop=true;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;
+  windG=ctx.createGain();windG.gain.value=0;ns.connect(lp).connect(windG).connect(master);ns.start();
+}
+function playClip(r){
+  if(live>=+$('cap').value)return;
+  const s=ctx.createBufferSource(),g=ctx.createGain();
+  s.buffer=clip;s.playbackRate.value=Math.min(2.6,1+Math.max(0,Math.log10(r/4))*0.45)*(0.96+Math.random()*.08);
+  g.gain.value=1/Math.sqrt(1+live*.6);
+  s.connect(g).connect(master);live++;s.onended=()=>live--;
+  s.start(ctx.currentTime+Math.random()*0.04);
+}
+function speak(r){
+  const ss=window.speechSynthesis;if(!ss)return;
+  const now=performance.now();
+  if(ss.speaking){if(r<3||now-lastSpeak<Math.max(90,1000/r))return;ss.cancel()}
+  const u=new SpeechSynthesisUtterance(phrase());
+  u.rate=Math.min(10,0.9+r*0.35);u.pitch=Math.min(2,0.9+Math.log10(1+r)*0.35);u.volume=+$('vol').value;
+  ss.speak(u);lastSpeak=now;
+}
+const say=r=>clip?playClip(r):speak(r);
+
+function bubble(){
+  if(scene.querySelectorAll('.bub').length>40)return;
+  const b=document.createElement('div');b.className='bub';
+  const p=phrase();b.textContent=(Math.random()<.5?p:p[0].toUpperCase()+p.slice(1))+'.';
+  b.style.left=(Math.random()*62)+'%';b.style.top=(22+Math.random()*52)+'%';b.style.fontSize=(12+Math.random()*8)+'px';
+  scene.appendChild(b);b.addEventListener('animationend',()=>b.remove());
+}
+
+function tick(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(running){
+    t+=dt;const r=rate(t);acc+=r*dt;const n=Math.floor(acc);acc-=n;total+=n;
+    for(let i=0;i<Math.min(n,clip?4:1);i++)say(r);
+    for(let i=0;i<Math.min(n,3);i++)bubble();
+    $('rate').textContent=fmt(r);$('tot').textContent=total<100?String(total):fmt(total);
+    const lg=Math.log10(1+r);
+    bx+=dt*(40+lg*lg*420);bld.style.backgroundPositionX=-bx+'px';walk.style.backgroundPositionX=-bx*1.4+'px';
+    guy.style.setProperty('--st',Math.max(.06,.6/(1+lg*1.6))+'s');
+    scene.style.setProperty('--bl',Math.min(8,Math.max(0,lg-1.2)*3)+'px');
+    const far=Math.min(1,Math.max(0,(lg-3.2)/1.6));
+    guy.style.transform=`translateX(-50%) translateY(${-far*160}px) scale(${1-far*.92})`;
+    fog.style.opacity=far*.85;tag.style.opacity=far>.6?1:0;
+    if(windG)windG.gain.setTargetAtTime(Math.min(.35,Math.max(0,lg-1.5)*.12),ctx.currentTime,.3);
+  }
+  requestAnimationFrame(tick);
+}
+function stopSound(){window.speechSynthesis&&speechSynthesis.cancel();if(windG)windG.gain.setTargetAtTime(0,ctx.currentTime,.08)}
+
+$('go').onclick=()=>{
+  audio();ctx.resume().catch(()=>{});
+  running=!running;scene.classList.toggle('go',running);scene.classList.add('blur');
+  $('go').textContent=running?'❚❚ Pause':'▶ Start';if(!running)stopSound();
+};
+$('once').onclick=()=>{audio();ctx.resume().catch(()=>{});say(1);bubble()};
+$('reset').onclick=()=>{
+  running=false;t=0;acc=0;total=0;scene.classList.remove('go');$('go').textContent='▶ Start';stopSound();
+  $('rate').textContent='0.0';$('tot').textContent='0';guy.style.transform='';fog.style.opacity=0;tag.style.opacity=0;
+  scene.style.setProperty('--bl','0px');scene.querySelectorAll('.bub').forEach(b=>b.remove());
+};
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():scene.requestFullscreen().catch(()=>{})}catch(e){}};
+
+async function load(f){
+  if(!f)return;audio();
+  $('dropT').textContent='Reading '+f.name+'…';
+  try{
+    clip=await ctx.decodeAudioData(await f.arrayBuffer());
+    $('drop').classList.add('ok');$('dropT').textContent=f.name;$('dropS').textContent=clip.duration.toFixed(1)+'s · tap to swap';
+    $('src').innerHTML='Using <b>your clip</b>. Copies of it stack up as the rate climbs.';$('clear').hidden=false;
+    const guess=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+    if(!/recording|screen|video|audio|img|\d{4}/i.test(guess)&&guess.length<50){$('phrase').value=guess.toLowerCase();setLabel()}
+  }catch(e){clip=null;$('dropT').textContent="Couldn't read that file";$('dropS').textContent='Try an mp3, wav or mp4'}
+}
+$('file').onchange=e=>load(e.target.files[0]);
+const dz=$('drop');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('clear').onclick=()=>{clip=null;$('file').value='';dz.classList.remove('ok');$('dropT').textContent='Drop an audio or video file';
+  $('dropS').textContent='or tap to choose · mp3, wav, m4a, mp4, webm';$('src').textContent="No clip yet, so it uses your browser's robot voice to read the phrase below.";$('clear').hidden=true};
+
+const saved=store.get('ps-phrase');if(saved)$('phrase').value=saved;
+$('phrase').oninput=()=>{setLabel();store.set('ps-phrase',$('phrase').value)};
+$('ramp').oninput=e=>{$('rampV').textContent=(+e.target.value).toFixed(1)+'×';drawCurve()};
+$('vol').oninput=e=>{$('volV').textContent=Math.round(e.target.value*100)+'%';if(master)master.gain.value=e.target.value};
+$('cap').oninput=e=>$('capV').textContent=e.target.value;
+setLabel();drawCurve();last=performance.now();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
